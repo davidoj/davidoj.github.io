@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Loader Yard 2</title>
+<link rel="stylesheet" href="../fonts/pixelify-sans.css">
+<link rel="stylesheet" href="../fonts/silkscreen.css">
+<style>
+/* One 16:9 pixel screen centred on a dark page, key legend underneath. Single dark look on purpose. */
+:root {
+  --page: #17130f; --panel: #241d16; --cream: #fff2d2; --dim: #b5a384; --cat: #f4a81c; --ink: #1d1a22;
+  --font-display: "Pixelify Sans", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-label: "Silkscreen", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; margin: 0; }
+body { background: var(--page); color: var(--cream); font-family: var(--font-label); overflow: hidden; }
+.wrap {
+  height: 100%; box-sizing: border-box; padding: 12px 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+#screen {
+  position: relative; aspect-ratio: 16 / 9; max-width: 100%;
+  width: min(100%, calc((100dvh - 140px) * 16 / 9), 1600px);
+  background: #3f7fb0; container-type: inline-size;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--cat), 0 18px 40px rgba(0,0,0,.5);
+}
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.hud {
+  position: absolute; z-index: 3; top: 2.5cqw; left: 2.5cqw; pointer-events: none;
+  display: grid; gap: .8cqw; font-size: clamp(8px, 1.9cqw, 18px); letter-spacing: .06em; text-shadow: 0 .25cqw 0 var(--ink);
+}
+.hud .row { display: flex; align-items: center; gap: 1.2cqw; }
+.hud .lbl { width: 7em; }
+.pips { display: flex; gap: .45cqw; }
+.pip { width: 1.6cqw; height: 1.6cqw; background: rgba(29,26,34,.55); box-shadow: 0 0 0 .3cqw var(--ink); }
+.pip.on { background: #b47f4e; }
+.bar { width: 16cqw; height: 1.6cqw; background: rgba(29,26,34,.55); box-shadow: 0 0 0 .3cqw var(--ink); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: #e8502a; transition: width .2s steps(4); }
+.num { font-family: var(--font-display); font-weight: 700; font-size: 1.35em; color: var(--cat); font-variant-numeric: tabular-nums; }
+.toast {
+  position: absolute; z-index: 3; top: 2.5cqw; right: 2.5cqw; font-size: clamp(8px, 1.9cqw, 18px);
+  background: var(--ink); color: var(--cat); padding: .6cqw 1.2cqw; box-shadow: 0 0 0 .3cqw var(--cat);
+  opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+.card { position: absolute; z-index: 4; inset: 0; display: grid; place-items: center; background: rgba(23,19,15,.62); }
+.card[hidden] { display: none; }
+.card-in {
+  background: var(--panel); box-shadow: 0 0 0 .5cqw var(--ink), 0 0 0 1cqw var(--cat);
+  padding: 3cqw 4cqw; display: grid; gap: 1.8cqw; justify-items: center; text-align: center; max-width: 70cqw;
+}
+.card h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(18px, 6cqw, 64px); line-height: 1; color: var(--cat); text-wrap: balance; text-shadow: 0 .5cqw 0 var(--ink); }
+.card p { margin: 0; font-size: clamp(8px, 1.8cqw, 17px); color: var(--dim); line-height: 1.5; }
+.card button {
+  font: inherit; font-size: clamp(9px, 2cqw, 18px); cursor: pointer; border: 0;
+  background: var(--cat); color: var(--ink); padding: 1cqw 2.4cqw; box-shadow: 0 .5cqw 0 #8c4a16;
+}
+.card button:focus-visible, .pad button:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-size: 12px; color: var(--dim); letter-spacing: .05em; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+kbd { font-family: var(--font-label); font-size: 11px; color: var(--ink); background: var(--cream); padding: 2px 6px; box-shadow: 0 2px 0 var(--dim); border-radius: 2px; }
+.pad { display: none; width: min(100%, 560px); justify-content: space-between; gap: 10px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.pad .grp { display: flex; gap: 8px; }
+.pad button {
+  font-family: var(--font-label); font-size: 13px; min-width: 52px; height: 52px; padding: 0 10px;
+  background: var(--panel); color: var(--cream); border: 0; box-shadow: 0 0 0 2px var(--ink), 0 4px 0 #0c0a08; touch-action: none;
+}
+.pad button.hot { background: var(--cat); color: var(--ink); }
+@media (pointer: coarse) {
+  .pad { display: flex; }
+  .legend { display: none; }
+  #screen { width: min(100%, calc((100dvh - 120px) * 16 / 9)); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="screen">
+    <canvas id="view" width="400" height="225"></canvas>
+    <div class="hud" aria-live="polite">
+      <div class="row"><span class="lbl">Bucket</span><span class="pips" id="pips"></span></div>
+      <div class="row"><span class="lbl">Truck bed</span><span class="bar"><i id="truckbar"></i></span></div>
+      <div class="row"><span class="lbl">Hauled</span><span class="num" id="hauled">0</span></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="card" id="card">
+      <div class="card-in">
+        <h1>Pixel Loader Yard 2</h1>
+        <p>Dig into the hill with the bucket low, turn around, lift the bucket over the tailgate and tip the dirt into the truck. It drives off when the bed is full.</p>
+        <button id="start" type="button">Start the engine</button>
+      </div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><kbd>←</kbd><kbd>→</kbd> drive</span>
+    <span><kbd>↑</kbd><kbd>↓</kbd> raise / lower arm</span>
+    <span><kbd>Space</kbd> tip bucket</span>
+    <span><kbd>X</kbd> turn around</span>
+    <span><kbd>R</kbd> fresh ground</span>
+    <span><kbd>M</kbd> sound</span>
+  </div>
+  <div class="pad" id="pad">
+    <div class="grp"><button data-k="left" aria-label="Drive left">◀</button><button data-k="right" aria-label="Drive right">▶</button></div>
+    <div class="grp"><button data-k="up" aria-label="Raise arm">▲</button><button data-k="down" aria-label="Lower arm">▼</button><button data-k="dump">TIP</button><button data-k="turn">TURN</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const W = 400, H = 225, G = 196, WORLD_W = 960;
+const TX = 704;                  // world x of the truck's tailgate when parked
+const PILE_X = 150;
+const CAP = 120, TRUCK_CAP = 420; // in 1px dirt cells
+const ARM_LEN = 34, PIV = { x: 13, y: -16 };
+// truck bed, in pixels from the tailgate (x) and above the ground (heights)
+const BED = { floorTop: 20, floorH: 3, gateTop: 30, gateW: 3, len: 60, headTop: 40, headW: 3 };
+const A_CLEAR = -Math.asin((BED.gateTop + 7 + PIV.y) / ARM_LEN);   // arm angle that holds the bucket above the tailgate
+
+const INK = '#1d1a22';
+const Y1 = '#ffd23a', Y2 = '#f4a81c', Y3 = '#c8761a', Y4 = '#8c4a16';
+const S1 = '#c5ccd6', S2 = '#8a93a3', S3 = '#555c6e', S4 = '#343844';
+const O1 = '#ff7b3d', O2 = '#e8502a', O3 = '#b83324', O4 = '#7e2224';
+const C1 = '#fff4dc', C2 = '#e8d6b4', C3 = '#b9a184';
+const G1 = '#d8f6fb', G2 = '#8fd6e8', G3 = '#4fa3c4';
+const DIRTS = ['#b47f4e', '#8f5f37', '#6f4529'];
+
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+/* ---------- drawing helpers ---------- */
+function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; }
+// painter in local coordinates: origin (ox, oy) on the canvas
+const painter = (x, ox, oy) => (px, py, w, h, c) => { x.fillStyle = c; x.fillRect(ox + px, oy + py, w, h); };
+function outline(cv, col = INK) {
+  const x = cv.getContext('2d'), w = cv.width, h = cv.height, a = x.getImageData(0, 0, w, h).data, hit = [];
+  const on = (i, j) => i >= 0 && j >= 0 && i < w && j < h && a[(j * w + i) * 4 + 3] > 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!on(i, j) && (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1))) hit.push(i, j);
+  x.fillStyle = col;
+  for (let k = 0; k < hit.length; k += 2) x.fillRect(hit[k], hit[k + 1], 1, 1);
+  return cv;
+}
+function pline(x, x0, y0, x1, y1, w, c) {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+  x.fillStyle = c;
+  for (let i = 0; i <= n; i++) x.fillRect(Math.round(x0 + (x1 - x0) * i / n) - (w >> 1), Math.round(y0 + (y1 - y0) * i / n) - (w >> 1), w, w);
+}
+
+/* ---------- background art ---------- */
+const skyCv = (() => {
+  const [c, x] = mk(W, H), im = x.createImageData(W, H), d = im.data;
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const hor = [248, 214, 160], mid = [150, 204, 222], top = [62, 124, 182];
+  for (let y = 0; y < H; y++) for (let px = 0; px < W; px++) {
+    const dth = B[(y & 3) * 4 + (px & 3)] / 16 - .5;
+    const t = clamp((G - 20 - y) / 180, 0, 1), q = clamp(Math.floor(t * 8 + dth * .95 + .5) / 8, 0, 1);
+    let col = q < .45 ? mix(hor, mid, q / .45) : mix(mid, top, (q - .45) / .55);
+    const r = Math.hypot(px - 312, y - 62);
+    const halo = clamp(Math.floor(clamp(1 - (r - 11) / 44, 0, 1) * 3 + dth + .5) / 3, 0, 1);
+    col = mix(col, [255, 240, 196], halo * .45);
+    if (r < 11) col = [255, 248, 220];
+    const o = (y * W + px) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return c;
+})();
+
+const layers = [];
+function ridge(factor, color, hi, base, amp, step, sd, deco) {
+  const width = Math.ceil(W + (WORLD_W - W) * factor + 40), [c, x] = mk(width, H);
+  for (let px = 0; px < width; px += step) {
+    const h = Math.round(base + amp * (.55 * Math.sin(px * .011 + sd) + .3 * Math.sin(px * .027 + sd * 2.1) + .15 * Math.sin(px * .061 + sd * 3.3)));
+    if (deco) deco(x, px, G - h);
+    x.fillStyle = color; x.fillRect(px, G - h, step, h + H - G);
+    x.fillStyle = hi; x.fillRect(px, G - h, step, 1);
+  }
+  layers.push({ c, factor });
+}
+ridge(.05, '#a9bdcc', '#bccdd9', 72, 26, 4, 1.3);
+ridge(.12, '#8da6b7', '#9fb6c5', 50, 17, 3, 4.1);
+ridge(.22, '#7b9a86', '#8dab96', 30, 9, 2, 2.2, (x, px, y) => {
+  if ((px * 7 + 3) % 22 < 2 || (px * 13) % 58 < 2) {   // little pines along the ridge line
+    const h = 6 + (px * 5) % 5; x.fillStyle = '#5f8271';
+    for (let k = 0; k < h; k++) { const w = 1 + ((k * 3 / h) | 0) * 2; x.fillRect(px - (w >> 1), y - h + k, w, 1); }
+  }
+});
+// city and tower crane
+const CITY = '#63737c', WIN = '#7c8d95', WINL = '#a8c2cc', CRANE_X = 250, CRANE_TOP = 110;
+const cityLayer = (() => {
+  const width = Math.ceil(W + (WORLD_W - W) * .4 + 40), [c, x] = mk(width, H);
+  const r = (px, up, w, h, col) => { x.fillStyle = col; x.fillRect(px, G - up - h, w, h); };   // up = height of the bottom edge
+  [[10, 28, 48], [42, 20, 70], [66, 34, 36], [330, 26, 58], [360, 18, 86], [382, 30, 44], [520, 24, 52], [548, 36, 66], [600, 22, 40]].forEach(([px, w, h]) => {
+    r(px, 0, w, h, CITY); r(px, h, w, 1, '#73838c'); r(px + 3, h + 1, 5, 3, CITY);
+    for (let yy = 6; yy < h - 4; yy += 6) for (let xx = px + 3; xx < px + w - 3; xx += 5) r(xx, yy, 2, 3, rnd() < .18 ? WINL : WIN);
+  });
+  for (let i = 0; i <= 4; i++) r(150 + i * 16, 0, 2, 68, CITY);              // steel frame going up
+  for (let j = 0; j <= 5; j++) r(150, Math.round(j * 13.5), 66, 2, CITY);
+  r(CRANE_X, 0, 1, CRANE_TOP, CITY); r(CRANE_X + 4, 0, 1, CRANE_TOP, CITY);
+  for (let y = 0; y < CRANE_TOP; y += 6) { r(CRANE_X, y, 5, 1, CITY); r(CRANE_X + 1 + ((y / 6) | 0) % 2 * 2, y + 2, 1, 3, CITY); }
+  r(CRANE_X - 34, CRANE_TOP, 130, 3, CITY); r(CRANE_X - 34, CRANE_TOP + 3, 12, 6, CITY);
+  r(CRANE_X - 1, CRANE_TOP + 3, 7, 6, CITY); r(CRANE_X + 1, CRANE_TOP + 9, 3, 10, CITY);
+  const L = { c, factor: .4 }; layers.push(L); return L;
+})();
+ridge(.6, '#a88560', '#c09b72', 12, 4, 2, .7);
+
+const clouds = [];
+for (let i = 0; i < 7; i++) {
+  const w = 26 + (i * 13) % 26, [c, x] = mk(w + 4, 16);
+  for (let k = 0; k < 6; k++) {
+    const cx = 5 + rnd() * (w - 8), r = 3 + rnd() * 4;
+    for (let yy = -r; yy <= 0; yy++) { const hw = Math.round(Math.sqrt(r * r - yy * yy)); x.fillStyle = '#fdf7ea'; x.fillRect(Math.round(cx - hw), Math.round(12 + yy), hw * 2, 1); }
+  }
+  x.fillStyle = '#fdf7ea'; x.fillRect(2, 11, w, 2); x.fillStyle = '#e6dcc8'; x.fillRect(3, 13, w - 2, 2);
+  clouds.push({ c, x0: i * 97 % 520, y: 18 + (i * 37) % 70, speed: 2 + i % 3 });
+}
+
+/* ---------- yard props (one world-wide canvas behind the dirt) ---------- */
+const propsCv = (() => {
+  const [c, x] = mk(WORLD_W, H);
+  for (let px = 0; px < WORLD_W; px++) for (let y = 0; y < 17; y++) {          // chain-link fence
+    const post = px % 24 < 2, rail = y === 1 || y === 15;
+    if (post || rail) { x.fillStyle = post ? '#5a5f66' : '#6d737b'; x.fillRect(px, G - 18 + y, 1, 1); }
+    else if (y > 1 && ((px + y) % 4 === 0 || (px - y + 64) % 4 === 0)) { x.fillStyle = 'rgba(150,158,167,.75)'; x.fillRect(px, G - 18 + y, 1, 1); }
+  }
+  const put = (sp, px) => x.drawImage(sp, px, G - sp.height + 1);
+  // site loo
+  const [loo, lx] = mk(16, 27), L = painter(lx, 1, 1);
+  L(1, 0, 12, 3, '#eef2f6'); L(0, 2, 14, 1, '#c9d2dc'); L(0, 3, 14, 22, '#3f7fc4'); L(0, 3, 2, 22, '#5d9be0'); L(12, 3, 2, 22, '#2b5c94');
+  L(3, 6, 8, 19, '#3573b6'); L(3, 6, 8, 1, '#2b5c94'); L(3, 6, 1, 19, '#2b5c94'); L(10, 6, 1, 19, '#2b5c94');
+  L(5, 8, 4, 1, S4); L(5, 10, 4, 1, S4); L(9, 15, 1, 2, '#eef2f6'); L(5, 13, 3, 2, '#eef2f6');
+  put(outline(loo), 30);
+  // warning sign
+  const [sign, sx] = mk(15, 24), Sg = painter(sx, 1, 1);
+  for (let y = 0; y < 13; y++) for (let px = 0; px < 13; px++) { const d = Math.abs(px - 6) + Math.abs(y - 6); if (d <= 6) Sg(px, y, 1, 1, d >= 5 ? Y3 : px + y < 11 ? Y1 : Y2); }
+  Sg(6, 3, 1, 5, INK); Sg(6, 9, 1, 1, INK); Sg(6, 13, 1, 9, S2);
+  put(outline(sign), 262);
+  // site office: a container on blocks
+  const [hut, hx] = mk(56, 30), Hp = painter(hx, 1, 1);
+  Hp(0, 0, 54, 24, '#4d8f84'); Hp(0, 0, 54, 2, '#6fb3a6'); Hp(0, 22, 54, 2, '#35685f');
+  for (let i = 3; i < 54; i += 4) Hp(i, 2, 1, 20, '#417c72');
+  Hp(6, 6, 12, 9, G2); Hp(6, 6, 12, 1, G1); Hp(11, 6, 1, 9, '#35685f'); Hp(5, 15, 14, 1, C1);
+  Hp(36, 5, 11, 19, '#e8d6b4'); Hp(36, 5, 11, 1, C1); Hp(38, 8, 7, 5, G3); Hp(45, 15, 1, 2, S4);
+  Hp(24, 7, 8, 5, Y2); Hp(25, 9, 6, 1, INK);
+  Hp(3, 24, 6, 4, S3); Hp(45, 24, 6, 4, S3);
+  put(outline(hut), 440);
+  // pallet of bricks
+  const [br, bx] = mk(20, 15), Bp = painter(bx, 1, 1);
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) Bp(i * 3 + (j % 2), j * 3, 2, 2, (i + j) % 3 ? '#c2552f' : '#d97a4a');
+  Bp(0, 11, 18, 1, '#b08a5a'); Bp(1, 12, 2, 1, '#8a6a42'); Bp(8, 12, 2, 1, '#8a6a42'); Bp(15, 12, 2, 1, '#8a6a42');
+  put(outline(br), 566);
+  return c;
+})();
+const coneCv = (() => {
+  const [c, x] = mk(9, 12), P = painter(x, 1, 1);
+  P(3, 0, 1, 1, O2); P(2, 1, 3, 2, O2); P(2, 3, 3, 2, C1); P(1, 5, 5, 3, O2); P(1, 5, 1, 3, O1); P(0, 8, 7, 2, O3);
+  return outline(c);
+})();
+
+/* ---------- machine art ---------- */
+function wheelFrames(rim, rimDark, n = 12) {
+  const out = [];
+  for (let f = 0; f < n; f++) {
+    const [c, x] = mk(17, 17), rot = f / n * Math.PI * 2;
+    for (let y = 0; y < 17; y++) for (let px = 0; px < 17; px++) {
+      const dx = px - 8, dy = y - 8, d = Math.hypot(dx, dy); if (d > 8.4) continue;
+      let a = (Math.atan2(dy, dx) - rot) % (Math.PI * 2); if (a < 0) a += Math.PI * 2;
+      let col = '#26232b';
+      if (d > 6.5) col = Math.floor(a / (Math.PI / 6)) % 2 ? '#4a4652' : INK;
+      else if (d > 5.2) col = dy < -2 ? '#3a3742' : '#26232b';
+      else if (d > 4.3) col = INK;
+      else if (d > 1.4) col = Math.abs(d - 2.8) < .75 && Math.cos(a * 5) > .55 ? S4 : (dx + dy < -1 ? rim : rimDark);
+      else col = S3;
+      x.fillStyle = col; x.fillRect(px, y, 1, 1);
+    }
+    out.push(c);
+  }
+  return out;
+}
+const wheelY = wheelFrames(Y1, Y2), wheelT = wheelFrames('#d9d3c6', '#aaa497');
+const wheelFrame = dist => { const n = 12, f = Math.round(dist / (2 * Math.PI * 8) * n) % n; return f < 0 ? f + n : f; };
+
+// loader chassis facing right; local origin = ground between the wheels
+const LOX = 26, LOY = 40;
+const loaderCv = (() => {
+  const [c, x] = mk(52, 43), P = painter(x, LOX, LOY);
+  P(-24, -14, 4, 9, S3); P(-24, -14, 4, 1, S2); P(-24, -11, 4, 1, Y2); P(-24, -8, 4, 1, Y2);       // counterweight
+  P(-21, -23, 18, 14, Y2); P(-21, -23, 18, 2, Y1); P(-21, -12, 18, 3, Y3);                        // engine hood
+  for (let i = 0; i < 4; i++) P(-20 + i * 2, -20, 1, 7, Y4);
+  P(-11, -21, 1, 10, Y3); P(-9, -17, 4, 1, Y4);
+  P(-16, -31, 3, 8, S2); P(-16, -31, 1, 8, S1); P(-17, -32, 5, 1, S3); P(-8, -26, 4, 3, S3); P(-8, -26, 4, 1, S2);
+  P(-4, -34, 16, 23, Y2); P(-5, -36, 18, 2, Y1); P(-5, -34, 18, 1, Y3);                           // cab
+  P(-2, -32, 12, 13, G2); P(-2, -32, 12, 1, G3); P(-2, -20, 12, 1, G3);
+  for (let k = 0; k < 5; k++) { P(-1 + k, -27 - k, 1, 1, G1); P(1 + k, -26 - k, 1, 1, G1); }
+  P(5, -29, 4, 2, O2); P(5, -29, 4, 1, O1); P(6, -27, 3, 3, '#f2c79a'); P(8, -26, 1, 1, INK); P(5, -24, 5, 4, '#3f6fb0');   // driver
+  P(4, -32, 1, 13, Y3); P(-4, -19, 16, 8, Y2); P(-4, -19, 16, 1, Y3); P(7, -16, 2, 1, Y4);
+  P(12, -23, 8, 15, Y2); P(12, -23, 8, 1, Y1); P(18, -22, 2, 14, Y3);                             // front frame
+  P(11, -18, 5, 5, S4); P(12, -17, 3, 3, S2); P(13, -16, 1, 1, S1);
+  P(-21, -10, 41, 3, Y3); P(-21, -8, 41, 2, Y4);
+  P(-1, -9, 1, 6, S3); P(3, -9, 1, 6, S3); P(-1, -7, 5, 1, S2); P(-1, -4, 5, 1, S2);              // steps
+  P(19, -13, 1, 3, '#fff6c0'); P(2, -38, 3, 2, '#ff9a2e');
+  return outline(c);
+})();
+const armCv = (() => {
+  const [c, x] = mk(ARM_LEN + 9, 9), P = painter(x, 1, 1);
+  P(1, 0, ARM_LEN + 5, 7, Y2); P(0, 1, ARM_LEN + 7, 5, Y2); P(1, 0, ARM_LEN + 5, 1, Y1); P(1, 5, ARM_LEN + 5, 2, Y3);
+  for (const bx of [2, ARM_LEN + 2]) { P(bx, 2, 3, 3, S4); P(bx + 1, 3, 1, 1, S1); }
+  P(13, 2, 4, 3, Y3);
+  return outline(c);
+})();
+// bucket side plate; rows give the last filled x. Pin at texel (3,3). This grid is also the collision mask.
+const B_END = [6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 17, 16], B_START = [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2];
+const BW = 18, BH = 12, BOX = 7, BOY = 12;       // where the grid sits inside each bucket sprite
+const bmask = (tx, ty) => ty >= 0 && ty < BH && tx >= B_START[ty] && tx <= B_END[ty];
+const binterior = (tx, ty) => tx >= 2 && ty <= 9 && bmask(tx, ty);
+const bucketCv = [];
+for (let lvl = 0; lvl <= 7; lvl++) {
+  const [c, x] = mk(BW + 14, BH + 15), P = painter(x, BOX, BOY);
+  if (lvl) {       // mound of dirt sitting on the open face
+    const f = lvl / 7, ax = 6.5, ay = -.5, ux = 11 / 14.2, uy = 9 / 14.2;
+    for (let ty = -12; ty < 10; ty++) for (let tx = 2; tx < 24; tx++) {
+      if (bmask(tx, ty)) continue;
+      const dx = tx + .5 - ax, dy = ty + .5 - ay, t = (dx * ux + dy * uy) / 14.2, hh = dx * uy - dy * ux;
+      const top = (1.5 + 6.5 * f) * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
+      if (t < 0 || t > 1 || hh < 0 || hh > top) continue;
+      P(tx, ty, 1, 1, hh > top - 1.2 ? '#d2a06a' : DIRTS[rnd() < .5 ? 0 : rnd() < .6 ? 1 : 2]);
+    }
+  }
+  for (let ty = 0; ty < BH; ty++) for (let tx = B_START[ty]; tx <= B_END[ty]; tx++) {
+    const edge = !bmask(tx - 1, ty) || !bmask(tx + 1, ty) || !bmask(tx, ty - 1) || !bmask(tx, ty + 1);
+    let col = Y2;
+    if (edge) col = INK; else if (ty >= 10) col = S2; else if (tx >= B_END[ty] - 2) col = Y1; else if (ty >= 8 || tx <= 2) col = Y3;
+    P(tx, ty, 1, 1, col);
+  }
+  P(2, 2, 3, 3, S4); P(3, 3, 1, 1, S1); P(15, 10, 2, 1, S1);
+  bucketCv.push(c);
+}
+
+// tipper truck facing right, tailgate at local x = 0. A(x, top, w, h): top = height of the rect's top edge above ground.
+const TOX = 4, TOY = 51;
+const truckCv = (() => {
+  const [c, x] = mk(108, 54), A = (px, top, w, h, col) => { x.fillStyle = col; x.fillRect(TOX + px, TOY - top, w, h); };
+  A(4, 17, 92, 4, S3); A(4, 17, 92, 1, S2); A(2, 17, 4, 5, S4); A(1, 16, 2, 2, '#ff4a3a');
+  A(46, 13, 17, 6, S2); A(46, 13, 17, 1, S1); A(50, 13, 1, 6, S3); A(58, 13, 1, 6, S3);            // fuel tank
+  for (let px = 3; px < 60; px++) {                                                                // inside of the far bed wall
+    const top = 31 + Math.round((px - 3) / 56 * 9);
+    A(px, top, 1, top - 20, (px - 3) % 9 === 8 ? '#571b1c' : '#6e2420'); A(px, top, 1, 2, O3);
+  }
+  A(0, BED.floorTop, BED.len + BED.headW, BED.floorH, O2); A(0, BED.floorTop, BED.len + BED.headW, 1, O1); A(0, 18, 63, 1, O3);
+  A(0, BED.gateTop, BED.gateW, 13, O2); A(0, BED.gateTop, 1, 13, O1); A(0, 31, 3, 1, S2);
+  A(BED.len, BED.headTop, BED.headW, 23, O2); A(BED.len, BED.headTop, 1, 23, O1);
+  A(60, 42, 13, 2, O2); A(60, 42, 13, 1, O1); A(71, 40, 1, 4, O3);                                 // cab shield
+  A(64, 46, 2, 29, S2); A(64, 46, 1, 29, S1); A(63, 47, 4, 1, S3);                                 // exhaust stack
+  A(67, 37, 26, 23, C2); A(68, 38, 24, 1, C1); A(67, 37, 26, 1, C1); A(92, 37, 1, 2, 'rgba(0,0,0,0)');
+  A(67, 22, 26, 2, '#2f9c95'); A(67, 20, 26, 1, C3);
+  A(80, 34, 11, 9, G2); A(80, 34, 11, 1, G3); A(69, 34, 7, 8, G2); A(69, 34, 7, 1, G3);
+  for (let k = 0; k < 4; k++) { A(82 + k, 29 + k, 1, 1, G1); A(70 + k, 29 + k, 1, 1, G1); }
+  A(84, 32, 4, 2, Y2); A(85, 30, 3, 2, '#f2c79a'); A(87, 30, 1, 1, INK); A(84, 28, 5, 3, O2);      // driver
+  A(78, 35, 1, 19, C3); A(74, 24, 2, 1, S3); A(73, 17, 20, 2, C3);
+  A(80, 14, 8, 1, S2); A(90, 16, 8, 4, S2); A(90, 16, 8, 1, S1); A(92, 21, 2, 3, '#ffe27a'); A(93, 28, 1, 5, S3);
+  x.clearRect(TOX + 92, TOY - 37, 1, 1);
+  return outline(c);
+})();
+const arrowCv = [Y1, '#7fe04a'].map(col => {
+  const [c, x] = mk(13, 14), P = painter(x, 1, 1);
+  P(4, 0, 3, 6, col); for (let k = 0; k < 6; k++) P(k, 6 + k, 11 - 2 * k, 1, col);
+  return outline(c);
+});
+
+/* ---------- dirt grid: falling-sand cells, 1px each ---------- */
+const GW = WORLD_W, GH = H;
+const EMPTY = 0, LOOSE = 1, EARTH = 2, CONCRETE = 3, ROCK = 4, GROUND = 5;   // EARTH = the soft pile, GROUND = hard packed ground
+const DIG_COST = [0, .5, 1, 0, 0, 10], DIG_POWER = 14;                        // effort to cut one cell; effort the bucket has per step
+const firm = m => m === EARTH || m === GROUND;
+// colour index: 0-1 crust, 2-5 topsoil, 6-8 clay, 9-10 pebbles, 11-12 concrete, 13-14 rock, 15-16 grass, 17 concrete joint, 18 hazard paint
+const HEX = ['#c9965f', '#b58350', '#8f5f37', '#7d5130', '#9a6a40', '#855833', '#a65c3a', '#934c30', '#b36a44',
+  '#b5ad9f', '#8d867a', '#b4b1a7', '#a5a298', '#55505c', '#49444f', '#7fc247', '#5aa53c', '#85827a', '#f4c020'];
+const pack = (r, g, b) => (255 << 24 | b << 16 | g << 8 | r) >>> 0;
+const shade = k => Uint32Array.from(HEX.map(h => { const n = parseInt(h.slice(1), 16); return pack(...[n >> 16, n >> 8 & 255, n & 255].map(v => clamp(Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)), 0, 255))); }));
+const BASE = shade(0), HI = shade(.28), LS = shade(.08);
+const mat = new Uint8Array(GW * GH), col = new Uint8Array(GW * GH);
+const wall = new Uint8Array(GW * GH);     // the parked truck bed: nothing ever passes through these
+const solid = new Uint8Array(GW * GH);    // rebuilt every frame: 1 = truck wall, 2 = loader body or bucket
+let parts = [];
+const [dirtCv, dirtX] = mk(W, H), dirtImg = dirtX.createImageData(W, H), dirt32 = new Uint32Array(dirtImg.data.buffer);
+
+function buildTerrain() {
+  mat.fill(0); parts.length = 0;
+  const padStart = TX - 24;
+  for (let c = 0; c < GW; c++) {
+    const hill = 42 * Math.exp(-(((c - PILE_X) / 62) ** 2)) + 3 * Math.sin(c * .05) * Math.exp(-(((c - PILE_X) / 90) ** 2));
+    const pad = c >= padStart, surf = pad ? G : Math.round(G - hill);
+    const grassy = !pad && hill < 1.5 && Math.sin(c * .13) + Math.sin(c * .031 + 2) > -.5;
+    const band = 9 + Math.round(3 * Math.sin(c * .045) + 2 * Math.sin(c * .13));
+    for (let r = surf; r < GH; r++) {
+      const i = r * GW + c, depth = r - surf, n = rnd();
+      if (r >= GH - 3 + Math.round(Math.sin(c * .21))) { mat[i] = ROCK; col[i] = n < .5 ? 13 : 14; continue; }
+      if (pad && depth < 4) { mat[i] = CONCRETE; col[i] = (c - padStart) % 26 === 25 ? 17 : c < padStart + 12 && depth < 2 && ((c + depth) >> 1) % 2 ? 18 : depth === 0 ? 11 : n < .5 ? 11 : 12; continue; }
+      mat[i] = r >= G ? GROUND : EARTH;
+      if (grassy && depth < 2) col[i] = depth === 0 && n < .7 ? 15 : 16;
+      else if (n < .035) col[i] = n < .02 ? 9 : 10;
+      else if (depth < 1) col[i] = n < .5 ? 0 : 1;
+      else if (r > G + band) col[i] = 6 + Math.floor(n * 3);
+      else col[i] = 2 + Math.floor(n * 4);
+    }
+    if (grassy && rnd() < .3) { const i = (surf - 1) * GW + c; mat[i] = EARTH; col[i] = 15; }
+  }
+}
+
+const free = (c, r) => c >= 0 && c < GW && r >= 0 && r < GH && !mat[r * GW + c] && !solid[r * GW + c];
+
+/* ---------- state ---------- */
+const S = { lx: 350, ly: G, tilt: 0, vx: 0, arm: -.25, bAng: -.3, sx: -1, turning: false, turnT: 0, turnFrom: -1,
+  loadCols: [], bob: 0, bobT: 0, wheelDist: 0, exhaustT: 0, prevBX: null, px: 0, py: 0, rb: 0, bMaxX: 0, bMaxY: 0, cam: 150, hauled: 0, overBed: false };
+const T = { x: TX, state: 'wait', v: 0, t: 0, from: 0, timer: 0, cargo: null, bed: 0, checkT: 0, wheelDist: 0, nagT: 0, beepT: 0 };
+let fx = [], clock = 0, frameFlip = false;
+
+/* ---------- sound (starts on the first click or key) ---------- */
+let AC = null, muted = false, lastCrunch = 0;
+let OUT = null;
+function initAudio() {      // called on every key press and tap: a browser may keep the sound paused until then
+  try {
+    if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); OUT = AC.createGain(); OUT.gain.value = 3; OUT.connect(AC.destination); }
+    if (AC.state !== 'running') AC.resume();
+  } catch (e) { AC = null; }
+}
+window.addEventListener('pointerdown', initAudio);
+function tone(f, d, type = 'square', v = .04, slide = 0) {
+  if (!AC || muted) return;
+  try {
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(f + slide, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + d);
+    o.connect(g); g.connect(OUT); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+function noise(d, v, freq) {
+  if (!AC || muted) return;
+  try {
+    const n = Math.max(1, AC.sampleRate * d | 0), buf = AC.createBuffer(1, n, AC.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = buf; fl.type = 'lowpass'; fl.frequency.value = freq; g.gain.value = v;
+    s.connect(fl); fl.connect(g); g.connect(OUT); s.start();
+  } catch (e) {}
+}
+const crunch = (v, f) => { if (clock - lastCrunch > .09) { lastCrunch = clock; noise(.07, v, f); } };
+
+/* ---------- HUD ---------- */
+const pipsEl = document.getElementById('pips');
+for (let i = 0; i < 7; i++) pipsEl.appendChild(Object.assign(document.createElement('span'), { className: 'pip' }));
+const truckBar = document.getElementById('truckbar'), hauledEl = document.getElementById('hauled'), toastEl = document.getElementById('toast');
+let toastTimer, hudCache = '';
+function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400); }
+
+/* ---------- input ---------- */
+const held = { left: false, right: false, up: false, down: false, dump: false };
+let turnQ = false, resetQ = false;
+const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'dump', KeyE: 'dump' };
+const card = document.getElementById('card');
+const start = () => { card.hidden = true; initAudio(); window.focus(); };
+document.getElementById('start').addEventListener('click', start);
+window.addEventListener('keydown', e => {
+  initAudio();
+  if (!card.hidden) { start(); e.preventDefault(); return; }
+  const k = KEYMAP[e.code];
+  if (k) { held[k] = true; e.preventDefault(); }
+  else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { if (!e.repeat) turnQ = true; }
+  else if (e.code === 'KeyR') resetQ = true;
+  else if (e.code === 'KeyM') { muted = !muted; toast(muted ? 'Sound off' : 'Sound on'); }
+});
+window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) held[k] = false; });
+window.addEventListener('blur', () => { for (const k in held) held[k] = false; });
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); if (k === 'turn') turnQ = true; else held[k] = true; b.classList.add('hot'); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (k !== 'turn') held[k] = false; b.classList.remove('hot'); }));
+});
+
+/* ---------- geometry ---------- */
+function toWorld(x, y) { const c = Math.cos(S.tilt), s = Math.sin(S.tilt), ax = S.sx * x; return { x: S.lx + c * ax - s * y, y: S.ly + s * ax + c * y }; }
+function toLocal(wx, wy) { const c = Math.cos(S.tilt), s = Math.sin(S.tilt), dx = wx - S.lx, dy = wy - S.ly; return { x: (c * dx + s * dy) / S.sx, y: -s * dx + c * dy }; }
+function aabb(pts) {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  return { c0: Math.max(0, Math.floor(x0)), c1: Math.min(GW - 1, Math.floor(x1)), r0: Math.max(0, Math.floor(y0)), r1: Math.min(GH - 1, Math.floor(y1)) };
+}
+function bucketPoint(u, v) { const cr = Math.cos(S.rb), sr = Math.sin(S.rb); u -= 3.5; v -= 3.5; return toWorld(S.px + u * cr - v * sr, S.py + u * sr + v * cr); }
+// top of the dirt under a span of x, searched from around wheel height so dirt resting on the machine never counts
+function surface(wx, half = 5) {
+  let best = H;
+  const start = clamp(Math.floor(S.ly) - 14, 1, GH - 1);
+  for (let c = Math.max(0, Math.floor(wx - half)); c <= Math.min(GW - 1, Math.floor(wx + half)); c++) {
+    let r = start;
+    if (mat[r * GW + c]) { while (r > 0 && r > start - 40 && mat[(r - 1) * GW + c]) r--; }
+    else { while (r < GH && !mat[r * GW + c]) r++; }
+    if (r < best) best = r;
+  }
+  return best;
+}
+
+/* ---------- truck bed walls ---------- */
+const truckParked = () => T.state === 'wait' || T.state === 'full';
+function wallRects() {
+  const fl = G - BED.floorTop;
+  return [[TX, G - BED.gateTop, BED.gateW, BED.gateTop - BED.floorTop + BED.floorH], [TX, fl, BED.len + BED.headW, BED.floorH],
+    [TX + BED.len, G - BED.headTop, BED.headW, BED.headTop - BED.floorTop + BED.floorH]];
+}
+function setWall(on) {
+  wall.fill(0);
+  if (!on) return;
+  for (const [x, y, w, h] of wallRects()) for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) wall[r * GW + c] = 1;
+  // dirt that was lying where the truck now is gets lifted on top of it
+  for (let i = 0; i < wall.length; i++) if (wall[i] && mat[i] === LOOSE) {
+    const c = i % GW; let r = (i / GW) | 0, k = col[i]; mat[i] = EMPTY;
+    while (r > 0 && (wall[r * GW + c] || mat[r * GW + c])) r--;
+    mat[r * GW + c] = LOOSE; col[r * GW + c] = k;
+  }
+}
+const BED_C0 = TX + BED.gateW, BED_C1 = TX + BED.len, BED_FLOOR = G - BED.floorTop;   // interior columns [C0, C1), rows above BED_FLOOR
+function bedCount() {
+  let n = 0;
+  for (let r = BED_FLOOR - 50; r < BED_FLOOR; r++) for (let c = BED_C0; c < BED_C1; c++) if (mat[r * GW + c] === LOOSE) n++;
+  return n;
+}
+function takeCargo() {       // the load leaves with the truck, exactly as it lay
+  const w = BED.len + BED.headW, h = 50, [c, x] = mk(w, h), im = x.createImageData(w, h), d = new Uint32Array(im.data.buffer);
+  for (let r = 0; r < h; r++) for (let cc = 0; cc < w; cc++) {
+    const i = (BED_FLOOR - h + r) * GW + TX + cc;
+    if (mat[i] === LOOSE) { d[r * w + cc] = !mat[i - GW] ? HI[col[i]] : LS[col[i]]; mat[i] = EMPTY; }
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+
+/* ---------- dirt physics ---------- */
+// a solid moved into a dirt cell: shove the dirt ahead or up. Rays stop at any solid, so nothing hops through the bed.
+function displace(c, r, dir) {
+  const i = r * GW + c, k = col[i];
+  mat[i] = EMPTY;
+  for (const [dc, dr] of [[dir, 0], [0, -1], [dir, -1], [-dir, -1]]) {
+    for (let n = 1; n <= 8; n++) {
+      const tc = c + dc * n, tr = r + dr * n;
+      if (tc < 0 || tc >= GW || tr < 0) break;
+      const j = tr * GW + tc;
+      if (solid[j] || mat[j] >= CONCRETE) break;
+      if (!mat[j]) { mat[j] = LOOSE; col[j] = k; return; }
+    }
+  }
+  fling(c + .5, r + .5, dir * (30 + rnd() * 40), -60 - rnd() * 60, k);
+}
+function fling(x, y, vx, vy, k) {
+  let c = Math.floor(x), r = Math.floor(y);
+  if (c < 0 || c >= GW) return;
+  if (truckParked() && c >= TX && c < TX + BED.len + BED.headW && r >= BED_FLOOR && r < G - 12) r = BED_FLOOR - 1;   // never start under the bed floor
+  while (r > 0 && wall[r * GW + c]) r--;                                                                         // or inside a wall
+  if (parts.length < 2600) parts.push({ x: c + .5, y: r + .5, vx, vy, k, free: false });
+}
+function settle(p) {
+  const c = Math.floor(p.x); let r = Math.floor(p.y);
+  for (let up = 0; up < 60 && r >= 0; up++, r--) {
+    const i = r * GW + c;
+    if (wall[i]) return;
+    if (!mat[i] && !solid[i]) { mat[i] = LOOSE; col[i] = p.k; return; }
+  }
+}
+// flying grains, swept one pixel at a time. A grain fresh out of the bucket may pass through the loader, never the truck.
+function stepParticles(dt) {
+  const keep = [];
+  for (const p of parts) {
+    p.vy += 600 * dt;
+    const dx = p.vx * dt, dy = p.vy * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+    let alive = true;
+    for (let s = 0; s < n; s++) {
+      const nx = p.x + dx / n, ny = p.y + dy / n;
+      if (nx < 0 || nx >= GW) { alive = false; break; }
+      const c = Math.floor(nx), r = Math.floor(ny);
+      if (r < 0) { p.x = nx; p.y = ny; continue; }
+      const i = r * GW + c, dirt = r >= GH || mat[i], sd = r < GH ? solid[i] : 0;
+      if (!dirt && !sd) { p.free = true; p.x = nx; p.y = ny; continue; }
+      if (!dirt && sd === 2 && !p.free) { p.x = nx; p.y = ny; continue; }
+      settle(p); alive = false; break;
+    }
+    if (alive) keep.push(p);
+  }
+  parts = keep;
+}
+// loose dirt falls, then slides only down steep slopes so heaps stand up. Inside the truck bed it levels more readily.
+function stepSand() {
+  frameFlip = !frameFlip;
+  const parked = truckParked();
+  for (let r = GH - 2; r >= 0; r--) {
+    const inBedRow = parked && r < BED_FLOOR;
+    for (let k = 0; k < GW; k++) {
+      const c = frameFlip ? k : GW - 1 - k, i = r * GW + c;
+      if (mat[i] !== LOOSE) continue;
+      const b = i + GW;
+      if (!mat[b] && !solid[b]) { mat[b] = LOOSE; col[b] = col[i]; mat[i] = EMPTY; continue; }
+      const d = rnd() < .5 ? 1 : -1, inBed = inBedRow && c >= BED_C0 && c < BED_C1;
+      for (const dd of [d, -d]) {
+        const cc = c + dd;
+        if (cc < 0 || cc >= GW) continue;
+        const s = i + dd, sb = b + dd, sbb = sb + GW;
+        if (mat[s] || solid[s] || mat[sb] || solid[sb]) continue;
+        if (!inBed && r + 2 < GH && (mat[sbb] || solid[sbb]) && rnd() > .06) continue;
+        mat[sb] = LOOSE; col[sb] = col[i]; mat[i] = EMPTY; break;
+      }
+    }
+  }
+}
+
+// stamp the truck walls, loader body and bucket into the solid mask; dig or push whatever the loader overlaps
+function stampSolids(canScoop, face, power) {
+  solid.set(wall);
+  let pushed = 0, dug = 0, stuck = 0;
+  if (Math.abs(S.sx) < .25) return { pushed, dug, stuck };
+  const dirBody = Math.sign(S.vx) || face;
+  for (const [x0, y0, x1, y1] of [[-21, -23, 19, -8], [-5, -36, 12, -23]]) {
+    const bb = aabb([toWorld(x0, y0), toWorld(x1, y0), toWorld(x1, y1), toWorld(x0, y1)]);
+    for (let r = bb.r0; r <= bb.r1; r++) for (let c = bb.c0; c <= bb.c1; c++) {
+      const p = toLocal(c + .5, r + .5);
+      if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+      const i = r * GW + c;
+      if (solid[i] === 1) continue;
+      if (mat[i] === LOOSE) { displace(c, r, dirBody); pushed++; }
+      if (!mat[i]) solid[i] = 2;
+    }
+  }
+  // bucket: its own pixel grid is the collision mask
+  const cr = Math.cos(S.rb), sr = Math.sin(S.rb);
+  const bl = (u, v) => toWorld(S.px + u * cr - v * sr, S.py + u * sr + v * cr);
+  const bb = aabb([bl(-3.5, -3.5), bl(BW - 3.5, -3.5), bl(BW - 3.5, BH - 3.5), bl(-3.5, BH - 3.5)]);
+  S.bMaxX = bb.c1; S.bMaxY = bb.r1;
+  const bcx = (bb.c0 + bb.c1) / 2;
+  const dirB = S.prevBX == null || Math.abs(bcx - S.prevBX) < .05 ? face : Math.sign(bcx - S.prevBX);
+  S.prevBX = bcx;
+  for (let r = bb.r0; r <= bb.r1; r++) for (let c = bb.c0; c <= bb.c1; c++) {
+    const p = toLocal(c + .5, r + .5), dx = p.x - S.px, dy = p.y - S.py;
+    const tx = Math.floor(dx * cr + dy * sr + 3.5), ty = Math.floor(-dx * sr + dy * cr + 3.5);
+    if (!bmask(tx, ty)) continue;
+    const i = r * GW + c, m = mat[i];
+    if (solid[i] === 1) continue;
+    const inside = binterior(tx, ty), cost = DIG_COST[m];
+    // the bucket cuts dirt only with effort: firm dirt anywhere on the bucket, loose dirt in its mouth
+    if (canScoop && S.loadCols.length < CAP && cost && (inside || firm(m)) && power >= cost) {
+      power -= cost; mat[i] = EMPTY; S.loadCols.push(col[i]); dug++; continue;
+    }
+    if (canScoop && inside && !m) continue;
+    if (firm(m)) { stuck++; continue; }
+    if (m >= CONCRETE) continue;
+    if (m) { displace(c, r, dirB); pushed++; }
+    solid[i] = 2;
+  }
+  return { pushed, dug, stuck };
+}
+
+// how many cells of firm dirt the bucket would overlap with the arm at this angle
+function bucketFirm(arm) {
+  const px = PIV.x + ARM_LEN * Math.cos(arm), py = PIV.y + ARM_LEN * Math.sin(arm) + S.bob, cr = Math.cos(S.rb), sr = Math.sin(S.rb);
+  const bl = (u, v) => toWorld(px + u * cr - v * sr, py + u * sr + v * cr);
+  const bb = aabb([bl(-3.5, -3.5), bl(BW - 3.5, -3.5), bl(BW - 3.5, BH - 3.5), bl(-3.5, BH - 3.5)]);
+  let n = 0;
+  for (let r = bb.r0; r <= bb.r1; r++) for (let c = bb.c0; c <= bb.c1; c++) {
+    const p = toLocal(c + .5, r + .5), dx = p.x - px, dy = p.y - py;
+    if (bmask(Math.floor(dx * cr + dy * sr + 3.5), Math.floor(-dx * sr + dy * cr + 3.5)) && firm(mat[r * GW + c])) n++;
+  }
+  return n;
+}
+
+/* ---------- little effects ---------- */
+function puff(x, y, kind) {
+  if (fx.length > 160) return;
+  const smoke = kind === 'smoke';
+  fx.push({ x, y, vx: (rnd() - .5) * (smoke ? 8 : 30), vy: smoke ? -14 - rnd() * 8 : -8 - rnd() * 16, life: 0, max: smoke ? .9 : .55,
+    col: smoke ? (rnd() < .5 ? '#5d5a58' : '#7a7572') : ['#c79a6b', '#a87a50', '#d8b48a'][Math.floor(rnd() * 3)] });
+}
+
+/* ---------- truck ---------- */
+function stepTruck(dt) {
+  const prevX = T.x;
+  T.checkT -= dt; T.nagT -= dt;
+  if (truckParked() && T.checkT <= 0) { T.checkT = .2; T.bed = bedCount(); }
+  if (T.state === 'wait' && T.bed >= TRUCK_CAP) {
+    T.state = 'full'; toast('Truck is full! Back away and off it goes'); tone(196, .35, 'sawtooth', .05); tone(247, .35, 'sawtooth', .04);
+  }
+  if (T.state === 'full') {
+    const bucketClear = S.bMaxX < TX - 1 || G - S.bMaxY > BED.headTop + 2;
+    const flying = parts.some(p => p.x > TX - 30 && p.x < TX + 70);
+    if (bucketClear && !flying) {
+      T.cargo = takeCargo(); setWall(false); T.state = 'away'; T.v = 0; T.bed = 0; toast('Off to the tip!');
+      tone(110, .5, 'sawtooth', .04, 60);
+    }
+  } else if (T.state === 'away') {
+    T.v += 75 * dt; T.x += T.v * dt;
+    if (rnd() < .3) puff(T.x + 65, G - 47, 'smoke');
+    if (T.x > WORLD_W + 30) { T.state = 'gone'; T.timer = 1; T.cargo = null; S.hauled++; tone(660, .1); tone(880, .18, 'square', .04); }
+  } else if (T.state === 'gone') {
+    T.timer -= dt;
+    if (T.timer <= 0) { T.state = 'back'; T.t = 0; T.from = T.x; toast('Empty truck backing in'); }
+  } else if (T.state === 'back') {
+    const rigMaxX = Math.max(S.lx + 24, S.bMaxX + 1);
+    if (rigMaxX < T.x - 4 || T.x > TX + 60) {
+      T.t = Math.min(1, T.t + dt / 2.8); const e = 1 - (1 - T.t) ** 2;
+      T.x = T.from + (TX - T.from) * e;
+      T.beepT -= dt; if (T.beepT <= 0) { T.beepT = .55; tone(880, .16, 'square', .025); }
+      if (T.t >= 1) { T.x = TX; T.state = 'wait'; setWall(true); T.checkT = 0; noise(.2, .04, 2500); }
+    } else if (T.nagT <= 0) { T.nagT = 3; toast('Back up so the truck can park!'); }
+  }
+  T.wheelDist += T.x - prevX;
+}
+
+/* ---------- one simulation step ---------- */
+function step(dt) {
+  clock += dt;
+  if (resetQ) { resetQ = false; buildTerrain(); setWall(truckParked()); S.loadCols.length = 0; toast('Fresh ground'); }
+  if (turnQ && !S.turning) { S.turning = true; S.turnT = 0; S.turnFrom = S.sx > 0 ? 1 : -1; S.vx *= .4; }
+  turnQ = false;
+  if (S.turning) {
+    S.turnT = Math.min(1, S.turnT + dt / .32);
+    S.sx = S.turnFrom * Math.cos(Math.PI * S.turnT);
+    if (S.turnT >= 1) { S.turning = false; S.sx = -S.turnFrom; }
+  }
+  const face = S.sx >= 0 ? 1 : -1, load = S.loadCols.length;
+
+  // drive
+  const thr = (held.right ? 1 : 0) - (held.left ? 1 : 0), reversing = thr !== 0 && thr !== face;
+  const max = (reversing ? 50 : 72) * (1 - load / CAP * .2);
+  if (thr) S.vx += thr * 150 * dt; else S.vx -= Math.sign(S.vx) * Math.min(Math.abs(S.vx), 190 * dt);
+  S.vx = clamp(S.vx, -max, max);
+  const dir = Math.sign(S.vx);
+  if (dir && surface(S.lx + dir * 20, 2) < surface(S.lx + dir * 12) - 8) S.vx = 0;   // a wall of earth stops you: dig it out first
+  S.lx += S.vx * dt;
+
+  // arm and self-levelling bucket
+  let armMove = ((held.down ? 1 : 0) - (held.up ? 1 : 0)) * 1.25 * dt;
+  // the bucket digs only while the loader pushes forward. Pressed straight down, it stops on firm dirt.
+  const pushing = (thr === face || S.vx * face > 8) && !held.dump && load < CAP;
+  if (armMove > 0 && !pushing && bucketFirm(S.arm + armMove) > Math.max(3, bucketFirm(S.arm))) armMove = 0;
+  let pinX = PIV.x + ARM_LEN * Math.cos(S.arm);
+  const overTruck = face > 0 && S.lx + Math.max(21, pinX + 16) > TX;      // bucket is past the tailgate
+  S.arm = clamp(S.arm + armMove, -1.05, overTruck ? Math.min(.4, Math.max(S.arm, A_CLEAR)) : .4);
+  if (overTruck && S.arm > A_CLEAR) S.arm = Math.max(A_CLEAR, S.arm - 2 * dt);
+  const low = S.arm > -.3, dumping = held.dump;
+  const target = dumping ? 1.0 : (low && load < CAP ? 0 : -.6);
+  S.bAng += (target - S.bAng) * Math.min(1, 6 * dt);
+
+  // keep the loader out of the truck and inside the yard
+  const a = S.arm; pinX = PIV.x + ARM_LEN * Math.cos(a); const pinY = PIV.y + ARM_LEN * Math.sin(a);
+  const high = -pinY >= BED.gateTop + 6.5;
+  const rightExt = face > 0 ? (high ? 18 : Math.max(21, pinX + 16)) : 25;
+  const leftExt = face < 0 ? Math.max(22, pinX + 16) : 25;
+  const maxX = TX - rightExt, minX = leftExt + 2;
+  if (S.lx > maxX) { S.lx = Math.max(maxX, S.lx - 60 * dt); S.vx = Math.min(S.vx, 0); }
+  if (S.lx < minX) { S.lx = minX; S.vx = Math.max(S.vx, 0); }
+
+  // ride the dirt: each wheel sits on the highest point under it
+  const yL = surface(S.lx - 12), yR = surface(S.lx + 12);
+  const tY = (yL + yR) / 2, tT = clamp(Math.atan2(yR - yL, 24), -.5, .5);
+  S.ly += (tY - S.ly) * Math.min(1, (tY > S.ly ? 10 : 18) * dt);
+  S.tilt += (tT - S.tilt) * Math.min(1, 10 * dt);
+
+  if (Math.abs(S.vx) > 4) { S.bobT += Math.abs(S.vx) * dt; S.bob = Math.floor(S.bobT / 5) % 2 ? -1 : 0; } else S.bob = 0;
+  S.wheelDist += face * S.vx * dt;
+  S.px = pinX; S.py = pinY + S.bob;
+  S.rb = S.bAng - face * S.tilt;       // bucket stays level with the world, not the chassis
+
+  // dirt
+  const canScoop = !dumping && low && load < CAP && S.bAng > -.2;
+  const canDig = canScoop && pushing;
+  const { pushed, dug, stuck } = stampSolids(canScoop, face, canDig ? DIG_POWER : 0);
+  if (stuck > 3) {
+    if (S.vx * face > 0) { S.lx -= S.vx * dt; S.vx *= .6; }        // firm dirt holds the bucket back until it is cut
+    if (!canDig) S.arm = Math.max(-1.05, S.arm - 1.5 * dt);          // a bucket that cannot dig rides up over the dirt
+  }
+  if (pushed) S.vx *= Math.max(.6, 1 - pushed * .004);
+  if (dug) { crunch(.035, 900); if (rnd() < .3) { const m = bucketPoint(9, 3); puff(m.x, m.y, 'dust'); } }
+  const lip = bucketPoint(15, 7);
+  S.overBed = truckParked() && lip.x > BED_C0 + 3 && lip.x < BED_C1 - 4 && lip.y < BED_FLOOR;
+  if (dumping && S.bAng > .55 && S.loadCols.length) {
+    crunch(.03, 500);
+    for (let n = 0; n < 5 && S.loadCols.length; n++) {
+      const q = bucketPoint(12 + rnd() * 5, 6 + rnd() * 3);
+      fling(q.x, q.y, face * (15 + rnd() * 45), rnd() * 20, S.loadCols.pop());
+    }
+  }
+  stepTruck(dt);
+  stepSand(); stepSand(); stepSand();
+  stepParticles(dt);
+
+  // dust, exhaust, camera
+  if (Math.abs(S.vx) > 25 && rnd() < Math.abs(S.vx) / 260) { const w = toWorld(-12 - Math.sign(S.vx) * face * 6, -1); puff(w.x, w.y, 'dust'); }
+  S.exhaustT -= dt;
+  if (S.exhaustT <= 0) { const e = toWorld(-15, -33 + S.bob); puff(e.x, e.y, 'smoke'); S.exhaustT = (thr || held.up || held.down) ? .09 : .35; }
+  for (const p of fx) { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  fx = fx.filter(p => p.life < p.max);
+  const camT = clamp(S.lx + face * 34 - W / 2, 0, WORLD_W - W);
+  S.cam += (camT - S.cam) * Math.min(1, 5 * dt);
+
+  const pips = Math.round(S.loadCols.length / CAP * 7), hud = pips + '|' + Math.round(T.bed / TRUCK_CAP * 16) + '|' + S.hauled;
+  if (hud !== hudCache) {
+    hudCache = hud;
+    [...pipsEl.children].forEach((p, i) => p.classList.toggle('on', i < pips));
+    truckBar.style.width = Math.min(100, T.bed / TRUCK_CAP * 100) + '%';
+    hauledEl.textContent = S.hauled;
+  }
+}
+
+/* ---------- drawing ---------- */
+const view = document.getElementById('view'), ctx = view.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const RX = 52, RY = 84, [rigCv, rc] = mk(130, 100);
+
+function drawRig() {
+  rc.clearRect(0, 0, 130, 100);
+  const b = S.bob, a = S.arm;
+  rc.drawImage(loaderCv, RX - LOX, RY - LOY + b);
+  if (Math.floor(clock / .26) % 2 === 0) { rc.fillStyle = '#ffd98a'; rc.fillRect(RX + 2, RY - 38 + b, 3, 2); rc.fillStyle = 'rgba(255,170,60,.45)'; rc.fillRect(RX + 1, RY - 39 + b, 5, 4); rc.fillRect(RX, RY - 38 + b, 7, 2); }
+  const wf = wheelY[wheelFrame(S.wheelDist)];
+  rc.drawImage(wf, RX - 12 - 8, RY - 17); rc.drawImage(wf, RX + 12 - 8, RY - 17);
+  const ax = PIV.x + 15 * Math.cos(a), ay = PIV.y + b + 15 * Math.sin(a), bx = 5, by = -9 + b;   // lift cylinder
+  const mx = bx + (ax - bx) * .58, my = by + (ay - by) * .58;
+  pline(rc, RX + mx, RY + my, RX + ax, RY + ay, 1, S1);
+  pline(rc, RX + bx, RY + by, RX + mx, RY + my, 3, S3); pline(rc, RX + bx, RY + by - 1, RX + mx, RY + my - 1, 1, S2);
+  rc.save(); rc.translate(RX + PIV.x + .5, RY + PIV.y + b + .5); rc.rotate(a); rc.drawImage(armCv, -4.5, -4.5); rc.restore();
+  const lvl = S.loadCols.length ? Math.max(1, Math.round(S.loadCols.length / CAP * 7)) : 0;
+  rc.save(); rc.translate(RX + S.px, RY + S.py); rc.rotate(S.rb); rc.drawImage(bucketCv[lvl], -(BOX + 3.5), -(BOY + 3.5)); rc.restore();
+}
+
+function renderDirt(cx) {
+  for (let sy = 0; sy < H; sy++) {
+    let i = sy * GW + cx, o = sy * W;
+    for (let sx = 0; sx < W; sx++, i++, o++) {
+      const m = mat[i];
+      dirt32[o] = !m ? 0 : (sy > 0 && !mat[i - GW]) ? HI[col[i]] : m === LOOSE ? LS[col[i]] : BASE[col[i]];
+    }
+  }
+  for (const p of parts) {
+    const c = Math.floor(p.x) - cx, r = Math.floor(p.y);
+    if (r >= 0 && r < H && c >= 0 && c < W) dirt32[r * W + c] = LS[p.k];
+  }
+  dirtX.putImageData(dirtImg, 0, 0);
+}
+
+function draw() {
+  const cx = Math.round(S.cam);
+  ctx.drawImage(skyCv, 0, 0);
+  for (const cl of clouds) { const x = ((cl.x0 + clock * cl.speed - cx * .03) % 560 + 560) % 560 - 60; ctx.drawImage(cl.c, Math.round(x), cl.y); }
+  for (const L of layers) {
+    const ox = -Math.round(cx * L.factor);
+    ctx.drawImage(L.c, ox, 0);
+    if (L === cityLayer) {            // crane trolley, hook and blinking light
+      const tx = ox + Math.round(CRANE_X + 55 + Math.sin(clock * .25) * 32), ty = G - CRANE_TOP;
+      ctx.fillStyle = CITY; ctx.fillRect(tx - 2, ty, 5, 2); ctx.fillRect(tx, ty, 1, 46); ctx.fillRect(tx - 3, ty + 45, 7, 1);
+      ctx.fillStyle = '#7d6c58'; ctx.fillRect(tx - 3, ty + 46, 7, 6);
+      if (Math.floor(clock * 1.5) % 2 === 0) { ctx.fillStyle = '#e8502a'; ctx.fillRect(ox + CRANE_X + 2, G - CRANE_TOP - 21, 1, 2); }
+    }
+  }
+  ctx.drawImage(propsCv, -cx, 0);
+  const tx = Math.round(T.x) - cx;
+  if (T.state !== 'gone') {
+    ctx.drawImage(truckCv, tx - TOX, G - TOY);
+    if (T.cargo) ctx.drawImage(T.cargo, tx, BED_FLOOR - 50);
+    if (T.state === 'back' && Math.floor(clock * 4) % 2 === 0) { ctx.fillStyle = '#ffb13b'; ctx.fillRect(tx + 1, G - 16, 2, 2); }
+  }
+  renderDirt(cx); ctx.drawImage(dirtCv, 0, 0);
+  if (T.state !== 'gone') { const wf = wheelT[wheelFrame(T.wheelDist)]; for (const wx of [14, 33, 83]) ctx.drawImage(wf, tx + wx - 8, G - 17); }
+  ctx.drawImage(coneCv, 636 - cx, G - 11); ctx.drawImage(coneCv, 650 - cx, G - 11);
+  drawRig();
+  ctx.save(); ctx.translate(Math.round(S.lx) - cx, Math.round(S.ly)); ctx.rotate(S.tilt); ctx.scale(S.sx, 1); ctx.drawImage(rigCv, -RX, -RY); ctx.restore();
+  for (const p of fx) {
+    const t = p.life / p.max, sz = t < .35 ? 1 : t < .7 ? 2 : 3;
+    ctx.globalAlpha = t < .5 ? .8 : t < .8 ? .5 : .25; ctx.fillStyle = p.col;
+    ctx.fillRect(Math.round(p.x) - cx - (sz >> 1), Math.round(p.y) - (sz >> 1), sz, sz);
+  }
+  ctx.globalAlpha = 1;
+  if (T.state === 'wait' && S.loadCols.length) {       // where to tip: turns green when the bucket is in the right place
+    const bobY = Math.floor(clock * 3) % 2;
+    ctx.drawImage(arrowCv[S.overBed ? 1 : 0], TX + 25 - cx, G - 78 + bobY + (S.overBed ? 2 : 0));
+  }
+}
+
+/* ---------- go ---------- */
+buildTerrain(); setWall(true);
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(.1, (now - last) / 1000); last = now;
+  let n = 0;
+  while (acc >= 1 / 60 && n < 3) { step(1 / 60); acc -= 1 / 60; n++; }
+  if (n === 3) acc = 0;
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__yard = { S, T, held, step, draw, mat, col, wall, solid, GW, G, TX, BED, CAP, TRUCK_CAP, bedCount, parts: () => parts, turn: () => { turnQ = true; } };
+})();
+</script>
+</body>
+</html>

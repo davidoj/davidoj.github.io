@@ -1,0 +1,144 @@
+#friends{
+  --unit:min(1vh,2.22vw);
+  --unit:min(1dvh,2.22vw);
+  position:fixed;inset:0;overflow:hidden;
+  background:linear-gradient(#ffe5b5 0%,#fbc993 63%,#ffebbc 63% 69.5%,#cb7344 69.5%,#f4ad62);
+}
+#room{position:absolute;inset:0;isolation:isolate}
+#room:after{
+  content:"";position:absolute;inset:0;background:var(--paper);
+  mix-blend-mode:multiply;pointer-events:none
+}
+.scenery{position:absolute;left:50%;top:50%;width:calc(250 * var(--unit));height:calc(100 * var(--unit));transform:translate(-50%,-50%)}
+.roomart{width:100%;height:100%}
+.doorway{
+  position:absolute;left:42.47%;top:15.68%;width:15.06%;height:53.9%;
+  perspective:calc(116 * var(--unit));perspective-origin:50% 52%;z-index:2;
+}
+.door{
+  width:100%;height:100%;transform-origin:0 50%;
+  filter:drop-shadow(3px 3px 1px #45260e36);
+  transition:transform .85s cubic-bezier(.22,.72,.35,1)
+}
+[data-step="knock"] .door{animation:rattle 3.8s .1s infinite}
+[data-step="arriving"] .door{transform:rotateY(-112deg)}
+[data-step="arriving"] .doorway{z-index:0}
+@keyframes rattle{
+  3%,10%,17%{transform:translateX(-.75%) rotateY(-1deg)}
+  5%,12%,19%{transform:translateX(.5%)}
+  8%,15%,23%{transform:none}
+}
+.room-tools{z-index:4;
+  position:absolute;display:grid;align-items:center;
+  grid-template-columns:1fr auto 1fr;gap:6px;
+  inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));
+}
+.room-tools h2{font-size:clamp(19px,min(5vw,4.4vh),40px);text-align:center}
+.room-tools>div{justify-self:end;display:flex;gap:10px}
+.pill{
+  display:flex;align-items:center;justify-content:center;background:#fffbeb;
+  color:var(--ink);border-radius:30px;min-height:44px;min-width:44px;
+  box-shadow:0 3px #a65d3652;
+}
+.pill:active{transform:translateY(2px);box-shadow:none}
+.room-tools .back{justify-self:start;font-size:clamp(14px,2vw,18px);padding:0 17px}
+[aria-pressed=true] .soundoff,[aria-pressed=false] .soundon{display:none}
+.open{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:calc(var(--unit) * 40);height:calc(var(--unit) * 73);
+  border-radius:14px;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+}
+.open:focus-visible{outline-color:#fff;outline-offset:2px}
+.knock,.hello,.invite,#chooser h3{
+  font:400 clamp(26px,5vh,58px)/1.1 var(--display);white-space:nowrap;
+  padding:.3em .65em;border-radius:1em;
+  background:#fffbea;color:var(--ink);
+  box-shadow:0 .1em #89432d48;
+}
+.knock{position:relative;margin-top:16%;transform:rotate(-6deg);animation:knock 3.8s infinite}
+.knock:before,.hello:before{content:"";position:absolute;bottom:-.45em;left:28%;border-style:solid;border-width:.75em .6em 0 0;border-color:#fffbea transparent transparent}
+@keyframes knock{
+  4%,11%,18%{transform:rotate(-9deg) scale(1.1)}
+  7%,14%,22%{transform:rotate(-6deg) scale(1)}
+}
+.invite{
+  padding:.45em .95em;border:3px solid #fff3bd;
+  background:#ffce41;color:#492825;
+  font-size:clamp(21px,4vh,42px);
+  box-shadow:0 .15em #a94525,0 .25em .5em #4e281544;
+  transition:transform .18s;
+}
+.open:hover .invite{transform:scale(1.07)}
+.open:active .invite{transform:translateY(3px)}
+.hello{position:absolute;left:50%;top:28%;transform:translateX(-50%) rotate(-3deg);z-index:3}
+.hello:empty{display:none}
+.visitors{position:absolute;inset:0;z-index:3}
+.pal{
+  --before:0%;--to:0%;--delay:0s;
+  height:27%;aspect-ratio:160/230;
+  position:absolute;bottom:11%;left:50%;
+  transform-origin:center bottom;
+  transform:translateX(calc(-50% + var(--to)));
+}
+.pal:before{
+  content:"";position:absolute;bottom:-2%;width:77%;left:12%;height:8%;border-radius:50%;
+  background:#61291b46;
+}
+.pal img{width:100%;height:100%;position:relative;filter:drop-shadow(1px 3px 0 #703b2733);transform-origin:bottom center}
+.pal:nth-child(1){--before:-62%;--to:-112%}
+.pal:nth-child(2){--before:62%;--to:112%;--delay:.26s}
+.pal:nth-child(3){--delay:.48s;bottom:9%}
+[data-step="knock"] .pal{visibility:hidden}
+[data-step="arriving"] .pal{
+  animation:comein 1.6s calc(.35s + var(--delay)) both;
+}
+[data-step="arriving"] .pal img{animation:skip .35s calc(.65s + var(--delay)) 4}
+@keyframes comein{
+  0%{opacity:0;bottom:32%;transform:translateX(calc(-50% + var(--before))) scale(.7)}
+  8%,28%{opacity:1;bottom:32%;transform:translateX(calc(-50% + var(--before))) scale(.7)}
+}
+@keyframes skip{
+  30%{transform:translateY(-8%) rotate(-7deg)}
+  65%{transform:translateY(-3%) rotate(6deg)}
+}
+[data-step="pick"] .pal img{animation:sway 2.2s var(--delay) alternate infinite ease-in-out}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#chooser{
+  position:absolute;z-index:1;inset:max(9%,70px) 0 38%;display:flex;
+  align-items:center;justify-content:center;flex-direction:column;
+  gap:min(2.5vh,22px);
+  animation:appear .38s ease-out;
+}
+#chooser:before{content:"";position:absolute;inset:-30vh 0 -2vh;background:linear-gradient(#fff0c5 45%,#ffedcfcd 78%,#ffedcf00 100%);z-index:-1}
+@keyframes appear{from{opacity:0;transform:translateY(-16px)}}
+#chooser h3{font-size:clamp(21px,min(4.5vh,8.5vw),52px);outline:0}
+#chooser nav{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:min(2.8vh,3vw);
+  width:min(94vw,78vh,885px);
+}
+@media(max-aspect-ratio:3/4){
+  #chooser nav{width:min(90vw,37vh);grid-template-columns:repeat(2,1fr);gap:1.65vh}
+  #chooser{gap:1.9vh;bottom:36%}
+  .pal{height:21.8%}
+  .pal:nth-child(1){--to:-95%}
+  .pal:nth-child(2){--to:95%}
+  .pal:nth-child(3){bottom:8%}
+}
+@media(max-width:540px){
+  .room-tools{z-index:4;padding-left:9px;padding-right:9px}
+  .room-tools .back{padding:0 11px}
+  .room-tools>div{gap:5px}
+  .pill{min-width:40px;min-height:40px}
+  .knock{font-size:clamp(26px,8vw,38px)}
+  .invite{font-size:clamp(22px,6.3vw,36px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+  .room-tools{z-index:4;padding-top:6px}
+  .room-tools h2{display:none}
+  .room-tools>div{grid-column:3}
+  #chooser{top:2%;gap:2vh}
+  #chooser h3{font-size:5.2vh}
+  #chooser nav{width:84vh}
+  .invite{font-size:5vh}.knock{font-size:6vh}
+}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>AZ Bookshelf games</title>
+  <meta name="description" content="small games I made with my kids">
+  <meta name="theme-color" content="#fff6df">
+  <link rel="icon" href="art/icon.svg">
+  <link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/lilita-one.css">
+  <link rel="stylesheet" href="bookshelf.css">
+  <link rel="stylesheet" href="friends.css">
+  <script src="bookshelf.js" defer></script>
+</head>
+<body>
+  <main id="shelf">
+    <header>
+      <img class="plane" src="art/plane.svg" alt="">
+      <div>
+        <h1 aria-label="AZ Bookshelf games"><span class="az"><span>A</span><span>Z</span></span> Bookshelf <span class="games">games<svg viewBox="0 0 159 20" aria-hidden="true"><path d="M4 16Q64 -3 154 8Q164 12 147 13Q59 9 6 20Z" fill="#ffbd36"/></svg></span></h1>
+        <p>small games I made with my kids</p>
+      </div>
+      <img class="sun" src="art/sun.svg" alt="">
+    </header>
+    <nav class="library" aria-label="Choose a game">
+      <div class="row">
+      <a class="book" data-game="friends-over" href="#friends-over">
+        <img src="art/friends-over.svg" alt=""><span>Friends Over</span>
+      </a>
+      <a class="book" data-game="spud-run" href="spud-run/index.html">
+        <img src="art/spud-run.svg" alt=""><span>Spud Run</span>
+      </a>
+      <a class="book" data-game="flower-patch" href="flower-patch/index.html">
+        <img src="art/flower-patch.svg" alt=""><span>Zeki’s Garden</span>
+      </a>
+      </div>
+      <div class="row">
+      <a class="book" data-game="pixel-loader-yard-2" href="pixel-loader-yard-2/index.html">
+        <img src="art/pixel-loader-yard-2.svg" alt=""><span>Pixel Loader Yard 2</span>
+      </a>
+      <a class="book" data-game="garbage-truck" href="garbage-truck/index.html">
+        <img src="art/garbage-truck.svg" alt=""><span>Intergalactic<br> Garbage Truck</span>
+      </a>
+      <a class="book" data-game="hollow-tree" href="hollow-tree/index.html">
+        <img src="art/hollow-tree.svg" alt=""><span>The Hollow Tree</span>
+      </a>
+      <a class="book" data-game="digger-heroes" href="digger-heroes/index.html">
+        <img src="art/digger-heroes.svg" alt=""><span>Digger Heroes</span>
+      </a>
+      </div>
+      <div class="ledge one" aria-hidden="true">
+        <img class="left" src="art/plant.svg" alt=""><img class="right" src="art/books.svg" alt="">
+      </div>
+      <div class="ledge two" aria-hidden="true"></div>
+      <div class="ledge three" aria-hidden="true"></div>
+      <div class="ledge four" aria-hidden="true">
+        <img class="left" src="art/rainbow.svg" alt=""><img class="right" src="art/blocks.svg" alt="">
+      </div>
+    </nav>
+    <button class="lucky" id="shuffle" type="button" hidden>
+      <svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(-15 14 14)"><rect x="3" y="3" width="22" height="22" rx="5" fill="#f2654c"/><path d="M8 9h.1m11.8 0h.1m-6 5h.1M8 19h.1m11.8 0h.1" stroke="#fff9e8" stroke-width="3.6" stroke-linecap="round"/></g></svg>
+      Surprise me!
+    </button>
+  </main>
+  <section id="friends" hidden aria-labelledby="ftitle">
+    <div id="room">
+      <div class="scenery" aria-hidden="true">
+        <img class="roomart" src="art/room.svg" alt="">
+        <div class="doorway"><img class="door" src="art/door.svg" alt=""></div>
+        <div class="visitors"></div>
+      </div>
+      <button class="open" id="open" type="button">
+        <span class="knock">Knock knock!</span>
+        <span class="invite">Open the door</span>
+      </button>
+      <p class="hello" role="status"></p>
+      <div id="chooser" hidden>
+        <h3 tabindex="-1">What shall we play?</h3>
+        <nav aria-label="Pick a game with your friends"></nav>
+      </div>
+    </div>
+    <div class="room-tools">
+      <a class="pill back" href="#shelf">Bookshelf</a>
+      <h2 id="ftitle">Friends Over</h2>
+      <div>
+        <button type="button" class="pill" id="again" aria-label="Play the visit again" title="Play the visit again"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button>
+        <button type="button" class="pill" id="audio" aria-label="Sound" aria-pressed="true" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z" fill="currentColor"/><path class="soundon" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="soundoff" d="M16 9l6 6m0-6-6 6"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section id="player" hidden aria-labelledby="playing">
+    <nav class="bar" aria-label="Game controls">
+      <a class="back" href="#shelf" id="return">Bookshelf</a>
+      <h2 id="playing"></h2>
+      <button id="expand" type="button" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+    </nav>
+    <div id="frame"></div>
+  </section>
+</body>
+</html>
